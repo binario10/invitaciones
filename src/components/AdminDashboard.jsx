@@ -204,6 +204,44 @@ export default function AdminDashboard() {
     if (!ev.gallery.fitMode) {
       ev.gallery.fitMode = 'cover';
     }
+    if (!ev.rsvp || typeof ev.rsvp !== 'object') {
+      ev.rsvp = {};
+    }
+    if (ev.rsvp.enabled === undefined) {
+      ev.rsvp.enabled = true;
+    }
+    if (ev.rsvp.whatsappPhone === undefined) {
+      ev.rsvp.whatsappPhone = '';
+    }
+    if (ev.rsvp.subtitle === undefined) {
+      ev.rsvp.subtitle = 'Será un honor contar contigo';
+    }
+    if (ev.rsvp.title === undefined) {
+      ev.rsvp.title = 'Confirma tu Asistencia';
+    }
+    if (ev.rsvp.description === undefined) {
+      ev.rsvp.description =
+        'Por favor confírmanos tu asistencia a través de nuestro formulario directo a WhatsApp.';
+    }
+    if (ev.rsvp.showNameField === undefined) {
+      ev.rsvp.showNameField = true;
+    }
+    if (ev.rsvp.showAttendanceField === undefined) {
+      ev.rsvp.showAttendanceField = true;
+    }
+    if (ev.rsvp.showGuestsField === undefined) {
+      ev.rsvp.showGuestsField = true;
+    }
+    if (ev.rsvp.showMessageField === undefined) {
+      ev.rsvp.showMessageField = true;
+    }
+    if (ev.rsvp.buttonText === undefined) {
+      ev.rsvp.buttonText = 'Confirmar por WhatsApp';
+    }
+    if (ev.rsvp.directWhatsappMessage === undefined) {
+      ev.rsvp.directWhatsappMessage =
+        '¡Hola! Confirmo mi asistencia al evento.';
+    }
     if (!Array.isArray(ev.customHeroes)) {
       ev.customHeroes = [];
     }
@@ -951,7 +989,9 @@ export default function AdminDashboard() {
     if (key === 'rsvp') {
       return {
         label: BUILTIN_SECTION_NAMES.rsvp,
-        active: Boolean(editingEvent?.rsvp),
+        active:
+          editingEvent?.rsvp?.enabled !== false &&
+          Boolean(editingEvent?.rsvp?.whatsappPhone?.trim()),
         isCustom: false,
       };
     }
@@ -3661,7 +3701,7 @@ export default function AdminDashboard() {
               >
                 Crea bloques fotográficos a pantalla completa (100vh) con textos
                 personalizados encima. Después puedes ubicarlos en cualquier lugar
-                de la invitación en la sección 9.
+                de la invitación en la sección 10.
               </p>
 
               {customHeroes.length === 0 ? (
@@ -3899,12 +3939,11 @@ export default function AdminDashboard() {
               )}
             </div>
 
-            {/* 8. ÁLBUM COLABORATIVO Y RSVP */}
+            {/* 8. ÁLBUM COLABORATIVO Y PIE DE PÁGINA */}
             <div className="editor-card">
               <h3 className="editor-section-title">
                 <span>
                   8. Álbum Colaborativo (/{editingEvent.slug || 'evento'}/album)
-                  y RSVP
                 </span>
                 <label className="checkbox-row">
                   <input
@@ -3967,25 +4006,9 @@ export default function AdminDashboard() {
                     </label>
                   </div>
                 </div>
-
-                <div className="field-box">
-                  <label>WhatsApp Confirmación (521 + 10 dígitos)</label>
-                  <input
-                    type="text"
-                    required
-                    className="field-input"
-                    placeholder="5214531234567"
-                    value={editingEvent.rsvp.whatsappPhone}
-                    onChange={(e) =>
-                      updateField('rsvp.whatsappPhone', e.target.value)
-                    }
-                  />
-                </div>
-
               </div>
 
               {renderSectionBackgroundControl('album', 'Álbum QR')}
-              {renderSectionBackgroundControl('rsvp', 'Confirmación RSVP')}
 
               <div
                 className={`repeat-subcard ${
@@ -4081,11 +4104,204 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* 9. ORDEN DE VISUALIZACIÓN DE LAS SECCIONES */}
+            {/* 9. CONFIRMACIÓN DE ASISTENCIA (RSVP) */}
+            <div className="editor-card">
+              <h3 className="editor-section-title">
+                <span>9. Confirmación de Asistencia (RSVP)</span>
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={editingEvent.rsvp?.enabled !== false}
+                    onChange={(e) =>
+                      updateField('rsvp.enabled', e.target.checked)
+                    }
+                  />
+                  Activar Sección RSVP
+                </label>
+              </h3>
+
+              {editingEvent.rsvp?.enabled !== false && (
+                <>
+                  <div className="editor-grid-2">
+                    <div className="field-box">
+                      <label>WhatsApp Confirmación (521 + 10 dígitos) *</label>
+                      <input
+                        type="text"
+                        required={editingEvent.rsvp?.enabled !== false}
+                        className="field-input"
+                        placeholder="5214531234567"
+                        value={editingEvent.rsvp?.whatsappPhone || ''}
+                        onChange={(e) =>
+                          updateField('rsvp.whatsappPhone', e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="field-box">
+                      <label>Texto del Botón de Confirmación</label>
+                      <input
+                        type="text"
+                        className="field-input"
+                        placeholder="Confirmar por WhatsApp"
+                        value={editingEvent.rsvp?.buttonText ?? ''}
+                        onChange={(e) =>
+                          updateField('rsvp.buttonText', e.target.value)
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div className="editor-grid-2">
+                    <div className="field-box">
+                      <label>Subtítulo de la Sección</label>
+                      <input
+                        type="text"
+                        className="field-input"
+                        placeholder="Será un honor contar contigo"
+                        value={editingEvent.rsvp?.subtitle ?? ''}
+                        onChange={(e) =>
+                          updateField('rsvp.subtitle', e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="field-box">
+                      <label>Título de la Sección</label>
+                      <input
+                        type="text"
+                        className="field-input"
+                        placeholder="Confirma tu Asistencia"
+                        value={editingEvent.rsvp?.title ?? ''}
+                        onChange={(e) =>
+                          updateField('rsvp.title', e.target.value)
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div className="field-box">
+                    <label>Descripción / Indicaciones (Opcional)</label>
+                    <input
+                      type="text"
+                      className="field-input"
+                      placeholder="Por favor confírmanos tu asistencia a través de nuestro formulario directo a WhatsApp."
+                      value={editingEvent.rsvp?.description ?? ''}
+                      onChange={(e) =>
+                        updateField('rsvp.description', e.target.value)
+                      }
+                    />
+                  </div>
+
+                  <div className="repeat-subcard" style={{ marginBottom: 0 }}>
+                    <div className="subcard-header">
+                      <strong style={{ fontSize: '0.88rem', color: '#2c2825' }}>
+                        Campos Visibles en el Formulario RSVP
+                      </strong>
+                      <span style={{ fontSize: '0.74rem', color: '#6e6862' }}>
+                        Desmarca todos para dejar solo el botón directo a WhatsApp
+                      </span>
+                    </div>
+
+                    <div className="editor-grid-2">
+                      <label className="checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={editingEvent.rsvp?.showNameField !== false}
+                          onChange={(e) =>
+                            updateField('rsvp.showNameField', e.target.checked)
+                          }
+                        />
+                        Mostrar campo: Nombre completo o Familia
+                      </label>
+
+                      <label className="checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={
+                            editingEvent.rsvp?.showAttendanceField !== false
+                          }
+                          onChange={(e) =>
+                            updateField(
+                              'rsvp.showAttendanceField',
+                              e.target.checked
+                            )
+                          }
+                        />
+                        Mostrar selector: ¿Podrás acompañarnos? (Sí / No)
+                      </label>
+
+                      <label className="checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={editingEvent.rsvp?.showGuestsField !== false}
+                          onChange={(e) =>
+                            updateField(
+                              'rsvp.showGuestsField',
+                              e.target.checked
+                            )
+                          }
+                        />
+                        Mostrar selector: Número de personas / pases
+                      </label>
+
+                      <label className="checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={editingEvent.rsvp?.showMessageField !== false}
+                          onChange={(e) =>
+                            updateField(
+                              'rsvp.showMessageField',
+                              e.target.checked
+                            )
+                          }
+                        />
+                        Mostrar campo: Mensaje o alergias (opcional)
+                      </label>
+                    </div>
+
+                    {editingEvent.rsvp?.showNameField === false &&
+                      editingEvent.rsvp?.showAttendanceField === false &&
+                      editingEvent.rsvp?.showGuestsField === false &&
+                      editingEvent.rsvp?.showMessageField === false && (
+                        <div
+                          className="field-box"
+                          style={{
+                            marginTop: '0.95rem',
+                            marginBottom: 0,
+                            paddingTop: '0.85rem',
+                            borderTop: '1px dashed #dcd5ca',
+                          }}
+                        >
+                          <label>
+                            Mensaje directo prellenado en WhatsApp (Modo Botón Único)
+                          </label>
+                          <input
+                            type="text"
+                            className="field-input"
+                            placeholder="¡Hola! Confirmo mi asistencia al evento."
+                            value={
+                              editingEvent.rsvp?.directWhatsappMessage ??
+                              '¡Hola! Confirmo mi asistencia al evento.'
+                            }
+                            onChange={(e) =>
+                              updateField(
+                                'rsvp.directWhatsappMessage',
+                                e.target.value
+                              )
+                            }
+                          />
+                        </div>
+                      )}
+                  </div>
+                </>
+              )}
+
+              {renderSectionBackgroundControl('rsvp', 'Confirmación RSVP')}
+            </div>
+
+            {/* 10. ORDEN DE VISUALIZACIÓN DE LAS SECCIONES */}
             <div className="editor-card">
               <h3 className="editor-section-title">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Layers size={20} /> 9. Orden de Visualización de las Secciones
+                  <Layers size={20} /> 10. Orden de Visualización de las Secciones
                 </span>
               </h3>
               <p
