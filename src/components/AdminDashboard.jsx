@@ -198,6 +198,12 @@ export default function AdminDashboard() {
     if (!Array.isArray(ev.gallery.photos)) {
       ev.gallery.photos = [];
     }
+    if (!ev.gallery.aspectRatio) {
+      ev.gallery.aspectRatio = 'auto';
+    }
+    if (!ev.gallery.fitMode) {
+      ev.gallery.fitMode = 'cover';
+    }
     if (!Array.isArray(ev.customHeroes)) {
       ev.customHeroes = [];
     }
@@ -3421,6 +3427,54 @@ export default function AdminDashboard() {
                           updateField('gallery.title', e.target.value)
                         }
                       />
+                    </div>
+                  </div>
+
+                  <div className="editor-grid-2">
+                    <div className="field-box">
+                      <label>Proporción del Visor de Galería</label>
+                      <select
+                        className="field-input"
+                        value={editingEvent.gallery?.aspectRatio || 'auto'}
+                        onChange={(e) =>
+                          updateField('gallery.aspectRatio', e.target.value)
+                        }
+                      >
+                        <option value="auto">
+                          Automática (16:10 PC / 4:5 Móvil)
+                        </option>
+                        <option value="2/3">
+                          Vertical clásica (2:3 — Sesión fotográfica)
+                        </option>
+                        <option value="4/5">
+                          Vertical retrato (4:5 — Instagram)
+                        </option>
+                        <option value="1/1">Cuadrada (1:1)</option>
+                        <option value="3/2">
+                          Horizontal clásica (3:2 — Cámara)
+                        </option>
+                        <option value="16/9">
+                          Panorámica (16:9 — Video / Cine)
+                        </option>
+                      </select>
+                    </div>
+
+                    <div className="field-box">
+                      <label>Ajuste de Fotografía / Video</label>
+                      <select
+                        className="field-input"
+                        value={editingEvent.gallery?.fitMode || 'cover'}
+                        onChange={(e) =>
+                          updateField('gallery.fitMode', e.target.value)
+                        }
+                      >
+                        <option value="cover">
+                          Llenar el marco (recorta bordes si sobran)
+                        </option>
+                        <option value="contain">
+                          Mostrar 100% completa (sin recortes)
+                        </option>
+                      </select>
                     </div>
                   </div>
 

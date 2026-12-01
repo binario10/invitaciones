@@ -22,6 +22,21 @@ export default function Gallery({ gallery }) {
 
   const total = photos.length;
   const isCarousel = total > 1;
+  const aspectRatio = gallery?.aspectRatio || 'auto';
+  const fitMode = gallery?.fitMode || 'cover';
+
+  const isPortraitRatio = aspectRatio === '2/3' || aspectRatio === '4/5';
+  const viewportStyle =
+    aspectRatio !== 'auto'
+      ? {
+          aspectRatio,
+          maxHeight: isPortraitRatio ? '660px' : '540px',
+        }
+      : undefined;
+
+  const viewportClassName = `gallery-viewport${
+    fitMode === 'contain' ? ' fit-contain' : ''
+  }`;
 
   // Asegurar índice válido si se reducen elementos
   const safeIndex = total > 0 ? currentIndex % total : 0;
@@ -132,8 +147,8 @@ export default function Gallery({ gallery }) {
         <h2 className="section-title">{gallery.title}</h2>
 
         {!isCarousel ? (
-          <div className="gallery-single-wrapper">
-            <div className="gallery-viewport">
+          <div className="gallery-single-wrapper" data-ratio={aspectRatio}>
+            <div className={viewportClassName} style={viewportStyle}>
               <div className="gallery-track">
                 {renderMediaSlide(photos[0], 0)}
               </div>
@@ -142,12 +157,13 @@ export default function Gallery({ gallery }) {
         ) : (
           <div
             className="gallery-carousel"
+            data-ratio={aspectRatio}
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
             onTouchStart={handleTouchStart}
             onTouchEnd={(e) => handleTouchEnd(e, false)}
           >
-            <div className="gallery-viewport">
+            <div className={viewportClassName} style={viewportStyle}>
               <div
                 className="gallery-track"
                 style={{ transform: `translateX(-${safeIndex * 100}%)` }}

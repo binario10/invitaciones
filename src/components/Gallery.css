@@ -16,6 +16,19 @@
   user-select: none;
 }
 
+/* Ancho equilibrado en escritorio cuando se selecciona proporción vertical o cuadrada */
+.gallery-single-wrapper[data-ratio="2/3"],
+.gallery-single-wrapper[data-ratio="4/5"],
+.gallery-carousel[data-ratio="2/3"],
+.gallery-carousel[data-ratio="4/5"] {
+  max-width: 480px;
+}
+
+.gallery-single-wrapper[data-ratio="1/1"],
+.gallery-carousel[data-ratio="1/1"] {
+  max-width: 580px;
+}
+
 .gallery-viewport {
   position: relative;
   width: 100%;
@@ -29,7 +42,8 @@
 }
 
 @media (max-width: 640px) {
-  .gallery-viewport {
+  .gallery-single-wrapper[data-ratio="auto"] .gallery-viewport,
+  .gallery-carousel[data-ratio="auto"] .gallery-viewport {
     aspect-ratio: 4 / 5;
     max-height: 460px;
   }
@@ -62,6 +76,16 @@
 .gallery-viewport:hover .gallery-slide img,
 .gallery-viewport:hover .gallery-slide video {
   transform: scale(1.03);
+}
+
+.gallery-viewport.fit-contain .gallery-slide img,
+.gallery-viewport.fit-contain .gallery-slide video {
+  object-fit: contain;
+}
+
+.gallery-viewport.fit-contain:hover .gallery-slide img,
+.gallery-viewport.fit-contain:hover .gallery-slide video {
+  transform: none;
 }
 
 .gallery-video-pill {

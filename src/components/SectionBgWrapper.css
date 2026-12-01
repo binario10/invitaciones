@@ -1,0 +1,84 @@
+.section-with-bg-image {
+  position: relative;
+  width: 100%;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: 100% auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  color: #ffffff;
+}
+
+/* Si el contenido interno de la sección supera la altura proporcional de la imagen,
+   permite que la imagen cubra sin deformarse */
+@supports (background-size: cover) {
+  .section-with-bg-image.section-bg-full-portrait {
+    background-size: cover;
+    background-position: center center;
+  }
+}
+
+.section-bg-overlay-layer {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 15, 13, var(--section-bg-overlay, 0.55));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.section-bg-content-layer {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+/* Hacer transparentes los wrappers internos para que luzca la fotografía de fondo */
+.section-with-bg-image .countdown-wrapper,
+.section-with-bg-image .family-quote-wrapper,
+.section-with-bg-image .locations-wrapper,
+.section-with-bg-image .dress-gifts-wrapper,
+.section-with-bg-image .gallery-wrapper,
+.section-with-bg-image .album-wrapper,
+.section-with-bg-image .rsvp-wrapper,
+.section-with-bg-image .footer-wrapper,
+.section-with-bg-image section,
+.section-with-bg-image footer {
+  background-color: transparent !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Tipografía y textos contrastados sobre fotografía */
+.section-with-bg-image .section-title,
+.section-with-bg-image h1,
+.section-with-bg-image h2,
+.section-with-bg-image h3,
+.section-with-bg-image p,
+.section-with-bg-image blockquote,
+.section-with-bg-image .countdown-number,
+.section-with-bg-image .footer-monogram,
+.section-with-bg-image .footer-closing {
+  color: #ffffff !important;
+}
+
+.section-with-bg-image .section-subtitle,
+.section-with-bg-image .countdown-label,
+.section-with-bg-image .footer-date,
+.section-with-bg-image .footer-subtext,
+.section-with-bg-image .footer-credit {
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+
+/* Tarjetas internas translúcidas para conservar legibilidad sobre la foto */
+.section-with-bg-image .countdown-box,
+.section-with-bg-image .location-card,
+.section-with-bg-image .gift-card,
+.section-with-bg-image .dress-card,
+.section-with-bg-image .rsvp-card {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+}
