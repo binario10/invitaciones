@@ -235,7 +235,10 @@ function InvitationView({ eventConfig, slug }) {
           key={key}
           sectionBg={sectionBackgrounds.countdown}
         >
-          <Countdown targetDate={hero.dateISO} eventConfig={eventConfig} />
+          <Countdown
+            targetDate={hero.dateISO}
+            eventConfig={{ ...eventConfig, slug }}
+          />
         </SectionBgWrapper>
       );
     }
@@ -350,11 +353,17 @@ function InvitationView({ eventConfig, slug }) {
 
       {orderedKeys.map((sectionKey) => renderSectionByKey(sectionKey))}
 
-      {eventConfig.footer && (
-        <Footer
-          footer={eventConfig.footer}
-          dateDisplay={hero.dateDisplay || ''}
-        />
+      {eventConfig.footer && eventConfig.footer.enabled !== false && (
+        <SectionBgWrapper sectionBg={sectionBackgrounds.footer}>
+          <Footer
+            footer={eventConfig.footer}
+            dateDisplay={hero.dateDisplay || ''}
+            hasBgImage={
+              Boolean(sectionBackgrounds.footer?.useImage) &&
+              Boolean(sectionBackgrounds.footer?.imageUrl?.trim())
+            }
+          />
+        </SectionBgWrapper>
       )}
     </>
   );

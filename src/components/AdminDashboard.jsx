@@ -207,8 +207,35 @@ export default function AdminDashboard() {
     if (typeof ev.hero.musicVolume !== 'number' || Number.isNaN(ev.hero.musicVolume)) {
       ev.hero.musicVolume = 0.35;
     }
+    if (ev.hero.useAddCalLink === undefined) {
+      ev.hero.useAddCalLink = false;
+    }
+    if (ev.hero.addCalUrl === undefined) {
+      ev.hero.addCalUrl = '';
+    }
+    if (!ev.footer || typeof ev.footer !== 'object') {
+      ev.footer = {
+        enabled: true,
+        monogram: '',
+        closingText: '¡Te esperamos!',
+        showDate: true,
+        subText: '',
+      };
+    } else {
+      if (ev.footer.enabled === undefined) ev.footer.enabled = true;
+      if (ev.footer.closingText === undefined) ev.footer.closingText = '¡Te esperamos!';
+      if (ev.footer.showDate === undefined) ev.footer.showDate = true;
+      if (ev.footer.subText === undefined) ev.footer.subText = '';
+    }
     if (!ev.sectionBackgrounds || typeof ev.sectionBackgrounds !== 'object') {
       ev.sectionBackgrounds = {};
+    }
+    if (!ev.sectionBackgrounds.footer) {
+      ev.sectionBackgrounds.footer = {
+        useImage: false,
+        imageUrl: '',
+        overlayOpacity: 55,
+      };
     }
     for (const key of DEFAULT_SECTION_ORDER) {
       if (!ev.sectionBackgrounds[key]) {
@@ -2577,6 +2604,57 @@ export default function AdminDashboard() {
                     />
                     Mostrar botón &quot;Agendar en Calendario&quot; debajo del contador
                   </label>
+
+                  {editingEvent.hero.showCalendarButton !== false && (
+                    <div
+                      style={{
+                        marginTop: '0.6rem',
+                        paddingTop: '0.6rem',
+                        borderTop: '1px dashed var(--border-light)',
+                      }}
+                    >
+                      <label
+                        className="checkbox-row"
+                        style={{ fontSize: '0.8rem' }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={Boolean(editingEvent.hero.useAddCalLink)}
+                          onChange={(e) =>
+                            updateField(
+                              'hero.useAddCalLink',
+                              e.target.checked
+                            )
+                          }
+                        />
+                        Usar enlace personalizado de AddCal
+                      </label>
+
+                      {Boolean(editingEvent.hero.useAddCalLink) && (
+                        <div style={{ marginTop: '0.45rem' }}>
+                          <input
+                            type="url"
+                            className="field-input"
+                            placeholder="https://addcal.io/e/obdxhifh3ypy/auto"
+                            value={editingEvent.hero.addCalUrl || ''}
+                            onChange={(e) =>
+                              updateField('hero.addCalUrl', e.target.value)
+                            }
+                          />
+                          <small
+                            style={{
+                              display: 'block',
+                              marginTop: '0.25rem',
+                              fontSize: '0.72rem',
+                              color: '#6e6862',
+                            }}
+                          >
+                            Si se desactiva o queda vacío, el calendario se generará automáticamente por código.
+                          </small>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div className="field-box">
                   <label>Fecha Visible en Portada</label>
@@ -3850,21 +3928,103 @@ export default function AdminDashboard() {
                   />
                 </div>
 
-                <div className="field-box">
-                  <label>Monograma Pie de Página</label>
-                  <input
-                    type="text"
-                    className="field-input"
-                    value={editingEvent.footer.monogram}
-                    onChange={(e) =>
-                      updateField('footer.monogram', e.target.value)
-                    }
-                  />
-                </div>
               </div>
 
               {renderSectionBackgroundControl('album', 'Álbum QR')}
               {renderSectionBackgroundControl('rsvp', 'Confirmación RSVP')}
+
+              <div
+                className={`repeat-subcard ${
+                  editingEvent.footer?.enabled === false ? 'disabled-block' : ''
+                }`}
+                style={{ marginTop: '1.25rem', marginBottom: 0 }}
+              >
+                <div className="subcard-header">
+                  <label className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={editingEvent.footer?.enabled !== false}
+                      onChange={(e) =>
+                        updateField('footer.enabled', e.target.checked)
+                      }
+                    />
+                    Mostrar Pie de Página (Footer)
+                  </label>
+                  <span style={{ fontSize: '0.75rem', color: '#6e6862' }}>
+                    {editingEvent.footer?.enabled !== false ? 'Visible' : 'Oculto'}
+                  </span>
+                </div>
+
+                {editingEvent.footer?.enabled !== false && (
+                  <>
+                    <div className="editor-grid-2">
+                      <div className="field-box">
+                        <label>Monograma o Título Principal</label>
+                        <input
+                          type="text"
+                          className="field-input"
+                          placeholder="ej. K & B"
+                          value={editingEvent.footer?.monogram || ''}
+                          onChange={(e) =>
+                            updateField('footer.monogram', e.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="field-box">
+                        <label>Mensaje de Despedida</label>
+                        <input
+                          type="text"
+                          className="field-input"
+                          placeholder="ej. ¡Te esperamos!"
+                          value={editingEvent.footer?.closingText || ''}
+                          onChange={(e) =>
+                            updateField('footer.closingText', e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="editor-grid-2">
+                      <div className="field-box" style={{ marginBottom: 0 }}>
+                        <label>Texto o Nota Secundaria (Opcional)</label>
+                        <input
+                          type="text"
+                          className="field-input"
+                          placeholder="ej. Con cariño, nuestras familias"
+                          value={editingEvent.footer?.subText || ''}
+                          onChange={(e) =>
+                            updateField('footer.subText', e.target.value)
+                          }
+                        />
+                      </div>
+                      <div
+                        className="field-box"
+                        style={{
+                          marginBottom: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <label className="checkbox-row">
+                          <input
+                            type="checkbox"
+                            checked={editingEvent.footer?.showDate !== false}
+                            onChange={(e) =>
+                              updateField('footer.showDate', e.target.checked)
+                            }
+                          />
+                          Mostrar fecha del evento junto al mensaje
+                        </label>
+                      </div>
+                    </div>
+
+                    {renderSectionBackgroundControl(
+                      'footer',
+                      'Pie de Página (Footer)'
+                    )}
+                  </>
+                )}
+              </div>
             </div>
 
             {/* 9. ORDEN DE VISUALIZACIÓN DE LAS SECCIONES */}

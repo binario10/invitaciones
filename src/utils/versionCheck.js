@@ -26,7 +26,6 @@ export async function checkForNewBuildAndReload() {
     const serverBuild = String(data?.buildId || '');
     if (!serverBuild || serverBuild === currentBuild) return;
 
-    // Evitar bucles de recarga si un proxy intermedio aún sirve HTML viejo
     const alreadyReloadedFor = sessionStorage.getItem(RELOAD_GUARD_KEY);
     if (alreadyReloadedFor === serverBuild) return;
     sessionStorage.setItem(RELOAD_GUARD_KEY, serverBuild);
@@ -48,14 +47,25 @@ export function initAutoVersionUpdater() {
   // 1. Verificar inmediatamente al abrir la app
   checkForNewBuildAndReload();
 
-  // 2. Verificar cada vez que el usuario regresa a la pestaña / app en móvil
+  // 2. Verificar al regresar a la pestaña en móvil o escritorio
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       checkForNewBuildAndReload();
     }
   });
 
-  // 3. Si Vite intenta cargar un chunk .js antiguo eliminado en el nuevo despliegue, recargar
+  window.addEventListener('focus', () => {
+    checkForNewBuildAndReload();
+  });
+
+  // 3. Vital para Safari en iOS (bfcache al volver atrás o abrir desde WhatsApp)
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      checkForNewBuildAndReload();
+    }
+  });
+
+  // 4. Si Vite intenta cargar un chunk .js antiguo eliminado en el nuevo despliegue, recargar
   window.addEventListener('vite:preloadError', () => {
     window.location.reload();
   });

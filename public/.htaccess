@@ -19,7 +19,7 @@
   RewriteRule ^ index.html [L]
 </IfModule>
 
-# Ampliar límites de subida en PHP (si el servidor Apache/Hostinger lo permite)
+# Ampliar límites de subida en PHP (si Hostinger lo permite vía .htaccess)
 <IfModule mod_php.c>
   php_value upload_max_filesize 128M
   php_value post_max_size 132M
@@ -28,10 +28,20 @@
 </IfModule>
 
 # =========================================================================
-# CONTROL DE CACHÉ (EVITA QUE LOS NAVEGADORES GUARDEN VERSIONES VIEJAS)
+# DESACTIVAR CACHÉ DE SERVIDOR LITESPEED (HOSTINGER) PARA HTML, JSON Y PHP
+# =========================================================================
+<IfModule LiteSpeed>
+  CacheDisable public /
+  RewriteRule ^index\.html$ - [E=Cache-Control:no-cache]
+  RewriteRule ^version\.json$ - [E=Cache-Control:no-cache]
+  RewriteRule \.php$ - [E=Cache-Control:no-cache]
+</IfModule>
+
+# =========================================================================
+# CONTROL DE CACHÉ DE NAVEGADOR (EVITA VERSIONES VIEJAS TRAS UN DEPLOY)
 # =========================================================================
 <IfModule mod_headers.c>
-  # 1. NUNCA cachear index.html ni version.json
+  # 1. NUNCA cachear index.html, rutas SPA ni version.json
   <FilesMatch "^(index\.html|version\.json)?$">
     Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
     Header set Pragma "no-cache"
