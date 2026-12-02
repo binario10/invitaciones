@@ -22,6 +22,7 @@ import CustomHeroSection from './components/CustomHeroSection';
 import SectionBgWrapper from './components/SectionBgWrapper';
 import LandingPage from './components/LandingPage';
 import AdminDashboard from './components/AdminDashboard';
+import FreeEventCreator from './components/FreeEventCreator';
 import './styles/variables.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -450,6 +451,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/crear" element={<FreeEventCreator />} />
           <Route
             path="/:slug"
             element={<DynamicEventLoader mode="invite" />}

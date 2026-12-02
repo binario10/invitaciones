@@ -31,8 +31,8 @@ function sanitizeSlug($rawSlug) {
     $slug = preg_replace('/[^a-z0-9\-]/', '-', $slug);
     $slug = preg_replace('/-+/', '-', $slug);
     $slug = trim($slug, '-');
-    $reserved = ['admin', 'api', 'eventos', 'assets', 'album'];
-    if ($slug === '' || strlen($slug) < 2 || strlen($slug) > 60 || in_array($slug, $reserved, true)) {
+    $reserved = ['admin', 'crear', 'api', 'eventos', 'uploads', 'assets', 'album', 'login'];
+    if ($slug === '' || strlen($slug) < 2 || strlen($slug) > 65 || in_array($slug, $reserved, true)) {
         return null;
     }
     return $slug;
@@ -42,6 +42,20 @@ function getEventosBaseDir() {
     $dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'eventos';
     if (!is_dir($dir)) {
         mkdir($dir, 0755, true);
+    }
+    return $dir;
+}
+
+function getDemoStockBaseDir() {
+    $dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'demo-stock';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    foreach (['wedding', 'xv', 'baptism', 'custom'] as $cat) {
+        $sub = $dir . DIRECTORY_SEPARATOR . $cat;
+        if (!is_dir($sub)) {
+            mkdir($sub, 0755, true);
+        }
     }
     return $dir;
 }

@@ -549,3 +549,25 @@
 .lp-footer a:hover {
   color: #ffffff;
 }
+
+.lp-btn-free-create {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 1.05rem 1.95rem;
+  background: #f6e29f;
+  color: #2c2825;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  transition: all 0.25s ease;
+}
+
+.lp-btn-free-create:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+}

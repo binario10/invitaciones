@@ -114,6 +114,7 @@ function formatPrice(value) {
 
 export default function LandingPage() {
   const [landing, setLanding] = useState(FALLBACK_LANDING);
+  const [freeCreatorEnabled, setFreeCreatorEnabled] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -125,6 +126,15 @@ export default function LandingPage() {
           if (data.landing.brandName) {
             document.title = data.landing.brandName;
           }
+        }
+      })
+      .catch(() => {});
+
+    fetch(`${API_URL}/free_tier_config.php`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.success && data?.freeTier) {
+          setFreeCreatorEnabled(data.freeTier.enabled !== false);
         }
       })
       .catch(() => {});
@@ -208,6 +218,13 @@ export default function LandingPage() {
               <MessageCircle size={18} />
               {landing.hero?.primaryCtaText || 'Pedir por WhatsApp'}
             </a>
+
+            {freeCreatorEnabled && (
+              <Link to="/crear" className="lp-btn-free-create">
+                <Sparkles size={16} />
+                Probar Creador Gratis
+              </Link>
+            )}
 
             {landing.hero?.demoUrl && (
               <a

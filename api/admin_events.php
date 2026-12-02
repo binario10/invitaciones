@@ -5,6 +5,34 @@ handleCors('GET, POST, DELETE, OPTIONS');
 requireAdminAuth();
 
 ensureAllApatzinganDemosSeeded();
+
+function ensureCompatibleEventConfig(array $cfg): array {
+    if (!isset($cfg['rsvp']) || !is_array($cfg['rsvp'])) {
+        $cfg['rsvp'] = [
+            'enabled'               => false,
+            'whatsappPhone'         => '',
+            'buttonText'            => 'Confirmar por WhatsApp',
+            'subtitle'              => 'Será un honor contar contigo',
+            'title'                 => 'Confirma tu Asistencia',
+            'description'           => 'Por favor confírmanos tu asistencia a través de nuestro formulario directo a WhatsApp.',
+            'deadlineText'          => 'Por favor confírmanos tu asistencia.',
+            'whatsappIntro'         => '¡Hola! Confirmo mi asistencia al evento.',
+            'showNameField'         => true,
+            'showAttendanceField'   => true,
+            'showGuestsField'       => true,
+            'showMessageField'      => true,
+            'directWhatsappMessage' => '¡Hola! Confirmo mi asistencia al evento.',
+        ];
+    } else {
+        $cfg['rsvp']['whatsappPhone'] = (string)($cfg['rsvp']['whatsappPhone'] ?? '');
+        if (!array_key_exists('enabled', $cfg['rsvp'])) {
+            $digits = preg_replace('/\D/', '', $cfg['rsvp']['whatsappPhone']);
+            $cfg['rsvp']['enabled'] = strlen($digits) >= 10;
+        }
+    }
+    return $cfg;
+}
+
 $baseDir = getEventosBaseDir();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -15,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             sendJson(['success' => false, 'message' => 'Evento no encontrado'], 404);
         }
         $data = json_decode((string)file_get_contents($cfgFile), true);
+        if (is_array($data)) { $data = ensureCompatibleEventConfig($data); }
         sendJson(['success' => true, 'event' => $data]);
     }
 
@@ -47,6 +76,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                         'dateDisplay' => $cfg['hero']['dateDisplay'] ?? '',
                         'heroImage'   => $cfg['hero']['heroImage'] ?? '',
                         'mediaCount'  => $mediaCount,
+                        'isFreeDemo'  => !empty($cfg['isFreeDemo']),
+                        'expiresAt'   => $cfg['expiresAt'] ?? null,
                     ];
                 }
             }
@@ -61,6 +92,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $payload = json_decode((string)$raw, true);
     if (!is_array($payload)) {
         sendJson(['success' => false, 'message' => 'JSON inválido'], 400);
+    }
+
+    
+    // Compatibilidad: promover invitación gratuita a oficial
+    if (($payload['action'] ?? '') === 'promote') {
+        $slug = sanitizeSlug($payload['slug'] ?? '');
+        if (!$slug) {
+            sendJson(['success' => false, 'message' => 'Slug inválido'], 400);
+        }
+        $cfgFile = $baseDir . DIRECTORY_SEPARATOR . $slug . DIRECTORY_SEPARATOR . 'config.json';
+        if (!is_file($cfgFile)) {
+            sendJson(['success' => false, 'message' => 'Evento no encontrado'], 404);
+        }
+        $cfg = json_decode((string)file_get_contents($cfgFile), true);
+        if (!is_array($cfg)) {
+            sendJson(['success' => false, 'message' => 'Error leyendo evento'], 500);
+        }
+        $cfg = ensureCompatibleEventConfig($cfg);
+        unset($cfg['isFreeDemo'], $cfg['expiresAt']);
+        $cfg['promotedAt'] = date('c');
+        $cfg['updatedAt'] = date('c');
+        file_put_contents($cfgFile, json_encode($cfg, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        sendJson(['success' => true, 'slug' => $slug]);
     }
 
     $slug = sanitizeSlug($payload['slug'] ?? '');

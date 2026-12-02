@@ -23,6 +23,10 @@ import {
   DollarSign,
 } from 'lucide-react';
 import { eventTemplates } from '../data/eventTemplates';
+import {
+  FEATURE_REGISTRY,
+  DEFAULT_FREE_TIER_CONFIG,
+} from '../data/featureRegistry';
 import { colorPalettes } from '../data/colorPalettes';
 import {
   ENVELOPE_PRESETS,
@@ -300,12 +304,193 @@ export default function AdminDashboard() {
       const data = await res.json();
       if (data.success && data.landing) {
         setLandingForm(data.landing);
-        setEditingLanding(true);
+        setEditingFreeTier(false);
+    setEditingLanding(true);
         setEditingEvent(null);
         setManagingAlbumSlug('');
       }
     } catch {
       alert('No se pudo cargar la configuración de la página principal.');
+    }
+  };
+
+  // --- Configuración del Creador Gratuito (Freemium) ---
+  const [editingFreeTier, setEditingFreeTier] = useState(false);
+  const [freeTierForm, setFreeTierForm] = useState(DEFAULT_FREE_TIER_CONFIG);
+  const [savingFreeTier, setSavingFreeTier] = useState(false);
+  const [freeStockByCat, setFreeStockByCat] = useState({
+    wedding: [],
+    xv: [],
+    baptism: [],
+    custom: [],
+  });
+  const [freeStockCategory, setFreeStockCategory] = useState('wedding');
+  const [uploadingFreeStock, setUploadingFreeStock] = useState(false);
+
+  const loadFreeTierAndStock = useCallback(async () => {
+    try {
+      const [cfgRes, stockRes] = await Promise.all([
+        fetch(`${API_URL}/free_tier_config.php?t=${Date.now()}`, {
+          cache: 'no-store',
+        }),
+        fetch(`${API_URL}/free_stock_manager.php?t=${Date.now()}`, {
+          cache: 'no-store',
+        }),
+      ]);
+      const cfgData = await cfgRes.json();
+      if (cfgData?.success && cfgData?.freeTier) {
+        setFreeTierForm({
+          ...DEFAULT_FREE_TIER_CONFIG,
+          ...cfgData.freeTier,
+          security: {
+            ...DEFAULT_FREE_TIER_CONFIG.security,
+            ...(cfgData.freeTier.security || {}),
+          },
+          permissions: {
+            ...DEFAULT_FREE_TIER_CONFIG.permissions,
+            ...(cfgData.freeTier.permissions || {}),
+          },
+        });
+      }
+      const stockData = await stockRes.json();
+      if (stockData?.success && stockData?.stock) {
+        setFreeStockByCat({
+          wedding: Array.isArray(stockData.stock.wedding) ? stockData.stock.wedding : [],
+          xv: Array.isArray(stockData.stock.xv) ? stockData.stock.xv : [],
+          baptism: Array.isArray(stockData.stock.baptism) ? stockData.stock.baptism : [],
+          custom: Array.isArray(stockData.stock.custom) ? stockData.stock.custom : [],
+        });
+      }
+    } catch {
+      // Silencioso si aún no existe el archivo en servidor
+    }
+  }, []);
+
+  const openFreeTierEditor = async () => {
+    setEditingLanding(false);
+    setManagingAlbumSlug('');
+    setEditingEvent(null);
+    await loadFreeTierAndStock();
+    setEditingFreeTier(true);
+  };
+
+  const handleToggleFreePermission = (permKey, checked) => {
+    setFreeTierForm((prev) => ({
+      ...prev,
+      permissions: {
+        ...(prev.permissions || {}),
+        [permKey]: Boolean(checked),
+      },
+    }));
+  };
+
+  const handleApplyFreePreset = (mode) => {
+    setFreeTierForm((prev) => {
+      const nextPerms = { ...(prev.permissions || {}) };
+      for (const feat of FEATURE_REGISTRY) {
+        if (mode === 'basic_only') {
+          nextPerms[feat.key] = feat.group === 'basic';
+        } else if (mode === 'unlock_all') {
+          nextPerms[feat.key] = true;
+        }
+      }
+      return {
+        ...prev,
+        permissions: nextPerms,
+      };
+    });
+  };
+
+  const handleSaveFreeTierConfig = async (e) => {
+    e.preventDefault();
+    setSavingFreeTier(true);
+    try {
+      const res = await fetch(`${API_URL}/free_tier_config.php`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(freeTierForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (data.freeTier) {
+          setFreeTierForm({
+            ...DEFAULT_FREE_TIER_CONFIG,
+            ...data.freeTier,
+            security: {
+              ...DEFAULT_FREE_TIER_CONFIG.security,
+              ...(data.freeTier.security || {}),
+            },
+            permissions: {
+              ...DEFAULT_FREE_TIER_CONFIG.permissions,
+              ...(data.freeTier.permissions || {}),
+            },
+          });
+        }
+        alert('Configuración del Creador Gratuito guardada correctamente.');
+      } else {
+        alert(data.message || 'No se pudo guardar la configuración gratuita');
+      }
+    } catch {
+      alert('Error de conexión al guardar la configuración gratuita');
+    } finally {
+      setSavingFreeTier(false);
+    }
+  };
+
+  const handleUploadFreeStockImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingFreeStock(true);
+    try {
+      const fd = new FormData();
+      fd.append('category', freeStockCategory);
+      fd.append('image', file);
+      const res = await fetch(`${API_URL}/free_stock_manager.php`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: fd,
+      });
+      const data = await res.json();
+      if (data.success) {
+        await loadFreeTierAndStock();
+      } else {
+        alert(data.message || 'No se pudo subir la imagen al banco');
+      }
+    } catch {
+      alert('Error de conexión al subir imagen del banco');
+    } finally {
+      setUploadingFreeStock(false);
+    }
+  };
+
+  const handleDeleteFreeStockImage = async (category, filename) => {
+    if (!window.confirm(`¿Eliminar "${filename}" del banco de ${category}?`)) return;
+    try {
+      const res = await fetch(
+        `${API_URL}/free_stock_manager.php?category=${encodeURIComponent(
+          category
+        )}&filename=${encodeURIComponent(filename)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      const data = await res.json();
+      if (data.success) {
+        await loadFreeTierAndStock();
+      } else {
+        alert(data.message || 'No se pudo eliminar la imagen');
+      }
+    } catch {
+      alert('Error de conexión al eliminar imagen del banco');
     }
   };
 
@@ -381,6 +566,7 @@ export default function AdminDashboard() {
   };
 
   const openAlbumManager = async (slug) => {
+    setEditingFreeTier(false);
     setManagingAlbumSlug(slug);
     setLoadingAlbumMedia(true);
     try {
@@ -1021,6 +1207,13 @@ export default function AdminDashboard() {
             <Globe size={15} />
             Configurar Página Principal & Precios
           </button>
+          <button
+            type="button"
+            className="admin-mini-btn"
+            onClick={openFreeTierEditor}
+          >
+            Configurar Modo Gratuito
+          </button>
           <a
             href="/"
             target="_blank"
@@ -1044,7 +1237,261 @@ export default function AdminDashboard() {
       />
 
       <div className="admin-container">
-        {editingLanding && landingForm ? (
+        {editingFreeTier ? (
+          <form onSubmit={handleSaveFreeTierConfig} className="editor-card">
+            <div className="admin-toolbar">
+              <button
+                type="button"
+                className="admin-mini-btn"
+                onClick={() => setEditingFreeTier(false)}
+              >
+                <ArrowLeft size={15} /> Volver al listado
+              </button>
+              <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.9rem' }}>
+                Configurar Creador Gratuito (/crear)
+              </h2>
+              <a
+                href="/crear"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-outline"
+              >
+                Ver /crear
+              </a>
+            </div>
+
+            <div className="editor-grid-2" style={{ marginTop: '1rem' }}>
+              <div className="field-box">
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(freeTierForm.enabled)}
+                    onChange={(e) =>
+                      setFreeTierForm((prev) => ({
+                        ...prev,
+                        enabled: e.target.checked,
+                      }))
+                    }
+                  />
+                  Activar creador gratuito público en /crear
+                </label>
+              </div>
+
+              <div className="field-box">
+                <label>Horas de vigencia de la prueba (0 = sin expiración)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="8760"
+                  className="field-input"
+                  value={freeTierForm.expirationHours ?? 48}
+                  onChange={(e) =>
+                    setFreeTierForm((prev) => ({
+                      ...prev,
+                      expirationHours: Number(e.target.value),
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="editor-grid-2">
+              <div className="field-box">
+                <label>Límite de creaciones por IP por hora</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  className="field-input"
+                  value={freeTierForm.security?.maxPerIpPerHour ?? 3}
+                  onChange={(e) =>
+                    setFreeTierForm((prev) => ({
+                      ...prev,
+                      security: {
+                        ...(prev.security || {}),
+                        maxPerIpPerHour: Number(e.target.value),
+                      },
+                    }))
+                  }
+                />
+              </div>
+
+              <div className="field-box">
+                <label>Prefijo de enlaces generados</label>
+                <input
+                  type="text"
+                  className="field-input"
+                  value={freeTierForm.slugPrefix ?? 'demo-'}
+                  onChange={(e) =>
+                    setFreeTierForm((prev) => ({
+                      ...prev,
+                      slugPrefix: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="repeat-subcard">
+              <div className="subcard-header">
+                <strong style={{ fontSize: '0.92rem' }}>
+                  Control de Módulos y Funciones en Modo Gratuito
+                </strong>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="admin-mini-btn"
+                    onClick={() => handleApplyFreePreset('basic_only')}
+                  >
+                    Solo Básicos
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-mini-btn"
+                    onClick={() => handleApplyFreePreset('unlock_all')}
+                  >
+                    Liberar Todo (Promo)
+                  </button>
+                </div>
+              </div>
+
+              <p style={{ fontSize: '0.8rem', color: '#6e6862', marginBottom: '0.85rem' }}>
+                Activa o desactiva qué opciones puede usar el usuario en la invitación gratuita (/crear).
+              </p>
+
+              <div className="editor-grid-2">
+                {FEATURE_REGISTRY.map((feat) => {
+                  const isAllowed = Boolean(freeTierForm.permissions?.[feat.key]);
+                  return (
+                    <label
+                      key={feat.key}
+                      className="repeat-subcard"
+                      style={{
+                        marginBottom: 0,
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '0.6rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isAllowed}
+                        onChange={(e) =>
+                          handleToggleFreePermission(feat.key, e.target.checked)
+                        }
+                        style={{ marginTop: '0.2rem' }}
+                      />
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>
+                          {feat.label}{' '}
+                          <span style={{ fontWeight: 400, fontSize: '0.72rem', color: '#6e6862' }}>
+                            ({feat.group === 'basic' ? 'Básico' : 'Premium'})
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.76rem', color: '#6e6862' }}>
+                          {feat.description}
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="repeat-subcard" style={{ marginTop: '1rem' }}>
+              <div className="subcard-header">
+                <strong style={{ fontSize: '0.92rem' }}>
+                  Banco de Imágenes Aleatorias por Ocasión (demo-stock)
+                </strong>
+              </div>
+
+              <div className="editor-grid-2" style={{ alignItems: 'center' }}>
+                <div className="field-box" style={{ marginBottom: 0 }}>
+                  <label>Ocasión del Banco</label>
+                  <select
+                    className="field-input"
+                    value={freeStockCategory}
+                    onChange={(e) => setFreeStockCategory(e.target.value)}
+                  >
+                    <option value="wedding">Bodas (wedding)</option>
+                    <option value="xv">XV Años (xv)</option>
+                    <option value="baptism">Bautizos (baptism)</option>
+                    <option value="custom">Evento Social (custom)</option>
+                  </select>
+                </div>
+
+                <div className="field-box" style={{ marginBottom: 0 }}>
+                  <label>Subir Imagen (.jpg, .png, .webp)</label>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={uploadingFreeStock}
+                    onChange={handleUploadFreeStockImage}
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+                  gap: '0.75rem',
+                  marginTop: '1rem',
+                }}
+              >
+                {(freeStockByCat[freeStockCategory] || []).map((img) => (
+                  <div
+                    key={img.filename}
+                    style={{
+                      position: 'relative',
+                      border: '1px solid #dfd6c7',
+                      background: '#fff',
+                      padding: '0.25rem',
+                    }}
+                  >
+                    <img
+                      src={img.url}
+                      alt={img.filename}
+                      style={{
+                        width: '100%',
+                        height: '84px',
+                        objectFit: 'cover',
+                        display: 'block',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="admin-mini-btn danger"
+                      style={{ width: '100%', marginTop: '0.3rem', justifyContent: 'center' }}
+                      onClick={() => handleDeleteFreeStockImage(freeStockCategory, img.filename)}
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="editor-sticky-bar">
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => setEditingFreeTier(false)}
+              >
+                Cerrar
+              </button>
+              <button
+                type="submit"
+                className="btn-solid"
+                disabled={savingFreeTier}
+              >
+                <Save size={16} />
+                {savingFreeTier ? 'Guardando...' : 'Guardar Modo Gratuito'}
+              </button>
+            </div>
+          </form>
+        ) : editingLanding && landingForm ? (
           <form onSubmit={handleSaveLanding}>
             <div className="admin-toolbar">
               <button
